@@ -290,6 +290,13 @@
 
   <!-- Enhanced mobile features and live feed JavaScript -->
   <script>
+    // Clan and player names come from players, so escape them before using innerHTML
+    function escapeHTML(str = '') {
+      return String(str).replace(/[&<>"']/g, (m) => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]
+      ));
+    }
+
     // ============ DRAWER FUNCTIONALITY ============
     const drawer = document.getElementById('drawer');
     const burger = document.getElementById('hamburger');
@@ -349,7 +356,7 @@
               li.className = 'feed-item fade-in';
               li.innerHTML = `
                 <span class="rank">#${clan.rank}</span>
-                <span class="clan-name">${clan.name}</span>
+                <span class="clan-name">${escapeHTML(clan.name)}</span>
                 <span class="trophies">${clan.clanScore.toLocaleString()} 🏆</span>
               `;
               clansList.appendChild(li);
@@ -395,7 +402,7 @@
               li.className = 'feed-item fade-in';
               li.innerHTML = `
                 <span class="activity-type ${result.status.toLowerCase()}">${result.status}</span>
-                <span class="activity-opponent">vs ${opponent}</span>
+                <span class="activity-opponent">vs ${escapeHTML(opponent)}</span>
                 <span class="activity-score">${result.trophyChange}</span>
               `;
               activityList.appendChild(li);
