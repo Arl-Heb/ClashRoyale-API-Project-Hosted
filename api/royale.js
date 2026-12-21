@@ -2,6 +2,17 @@
 // It runs whenever /api/royale is called
 // It securely proxies Clash Royale API requests
 
+// Only the endpoints the app actually uses. Without this list anyone could
+// call /api/royale with any path and use our token for whatever they like.
+const ALLOWED_PATHS = [
+  /^players$/,
+  /^clans$/,
+  /^locations\/\d+\/rankings\/(clans|players)$/,
+];
+
+// Clash Royale tags only use these characters
+const TAG_PATTERN = /^[0289PYLQGRJCUV]{3,15}$/;
+
 export default async function handler(req, res) {
   try {
     const { test, path, tag, battlelog, name, locationId } = req.query;
@@ -17,12 +28,20 @@ export default async function handler(req, res) {
 
     // Build base URL
     const cleanPath = String(path).replace(/^\/+/, ""); // remove leading slashes
+    if (!ALLOWED_PATHS.some((pattern) => pattern.test(cleanPath))) {
+      return res.status(400).json({ error: "That path isn't supported" });
+    }
+
     let url = `https://proxy.royaleapi.dev/v1/${cleanPath}`;
 
     // Add player or clan tag to the path (e.g. /players/%239Q2YJ0U or /clans/%23ABC123)
     if (tag) {
-      const encodedTag = encodeURIComponent(String(tag).replace(/^#/, ""));
-      url += `/%23${encodedTag}`;
+      const cleanTag = String(tag).replace(/^#/, "").toUpperCase();
+      if (!TAG_PATTERN.test(cleanTag)) {
+        // 404 so the pages show their normal "not found" message
+        return res.status(404).json({ error: "No player or clan with that tag" });
+      }
+      url += `/%23${cleanTag}`;
     }
 
     // Add /battlelog if requested
@@ -52,10 +71,8 @@ export default async function handler(req, res) {
 
     const text = await apiResponse.text();
 
-    // Optional: Allow CORS (safe even if same-origin)
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Methods", "GET,OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    // No CORS headers on purpose: the app calls this from the same site,
+    // and a wildcard would let any other website use our token too.
 
     // Return JSON response (parsed if possible)
     try {
