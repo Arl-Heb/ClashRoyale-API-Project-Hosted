@@ -13,6 +13,13 @@ const ALLOWED_PATHS = [
 // Clash Royale tags only use these characters
 const TAG_PATTERN = /^[0289PYLQGRJCUV]{3,15}$/;
 
+// The API needs at least 3 characters for a clan name search
+const MAX_NAME_LENGTH = 50;
+
+// Let Vercel's CDN reuse an answer for a minute, so the same lookup
+// repeated many times only spends the token once
+const CACHE_HEADER = "public, s-maxage=60, stale-while-revalidate=300";
+
 export default async function handler(req, res) {
   try {
     const { test, path, tag, battlelog, name, locationId } = req.query;
@@ -50,6 +57,16 @@ export default async function handler(req, res) {
     }
 
     // Build query parameters for name and locationId (for clan search)
+    if (name !== undefined) {
+      const cleanName = String(name).trim();
+      if (cleanName.length < 3 || cleanName.length > MAX_NAME_LENGTH) {
+        return res.status(400).json({ error: "Clan names need 3 to 50 characters" });
+      }
+    }
+    if (locationId !== undefined && !/^\d{1,9}$/.test(String(locationId))) {
+      return res.status(400).json({ error: "Invalid location" });
+    }
+
     const queryParams = [];
     if (name) queryParams.push(`name=${encodeURIComponent(name)}`);
     if (locationId) queryParams.push(`locationId=${encodeURIComponent(locationId)}`);
@@ -74,11 +91,20 @@ export default async function handler(req, res) {
     // No CORS headers on purpose: the app calls this from the same site,
     // and a wildcard would let any other website use our token too.
 
-    // Return JSON response (parsed if possible)
+    // RoyaleAPI's own error messages stay in the logs
+    if (!apiResponse.ok) {
+      console.error("Upstream error:", apiResponse.status, text.slice(0, 500));
+      if (apiResponse.status === 404) return res.status(404).json({ error: "No player or clan with that tag" });
+      if (apiResponse.status === 429) return res.status(429).json({ error: "Too many requests, try again soon" });
+      return res.status(502).json({ error: "Couldn't reach Clash Royale right now" });
+    }
+
+    res.setHeader("Cache-Control", CACHE_HEADER);
     try {
-      return res.status(apiResponse.status).json(JSON.parse(text));
+      return res.status(200).json(JSON.parse(text));
     } catch {
-      return res.status(apiResponse.status).send(text);
+      console.error("Upstream sent something that isn't JSON");
+      return res.status(502).json({ error: "Couldn't reach Clash Royale right now" });
     }
   } catch (err) {
     console.error("API error:", err);

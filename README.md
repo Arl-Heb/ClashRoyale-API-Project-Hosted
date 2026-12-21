@@ -18,6 +18,8 @@ the browser does not hit CORS errors,
 
 and the app works on any network
 
+The proxy caches answers for a minute and checks what it's asked for. `npm test` runs its tests (Node 20 or newer).
+
 
 
 --------------- ARCHIVE
