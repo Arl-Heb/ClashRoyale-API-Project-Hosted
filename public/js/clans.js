@@ -319,7 +319,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <p class="clan-description">${escapeHTML(description)}</p>
           </div>
           <div class="clan-actions">
-            <a class="view-clan-btn" href="./clan.html?tag=${encodeURIComponent(cleanTag)}">View clan</a>
+            <a class="view-clan-btn" href="https://royaleapi.com/clan/${encodeURIComponent(cleanTag)}" target="_blank" rel="noopener">View clan</a>
           </div>
         </div>
       </div>
