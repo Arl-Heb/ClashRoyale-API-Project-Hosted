@@ -203,6 +203,14 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('playerClanWars').textContent = (player.clanCardsCollected || 0).toLocaleString();
     }
 
+    // Player and clan names are chosen by players, so escape them before
+    // putting them into HTML (same helper as clans.js)
+    function escapeHTML(str = '') {
+      return String(str).replace(/[&<>"']/g, (m) => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]
+      ));
+    }
+
     // displays player clan information if they have one
     function displayPlayerClan(player) {
         const clanInfo = document.getElementById('playerClanInfo');
@@ -215,8 +223,8 @@ document.addEventListener('DOMContentLoaded', function() {
                             <img src="./assets/magnifier.png" alt="Clan Badge" />
                         </div>
                         <div class="clan-details">
-                            <h4 class="clan-name">${player.clan.name}</h4>
-                            <div class="clan-tag">${player.clan.tag || 'No tag'}</div>
+                            <h4 class="clan-name">${escapeHTML(player.clan.name)}</h4>
+                            <div class="clan-tag">${escapeHTML(player.clan.tag || 'No tag')}</div>
                         </div>
                     </div>
                     <div class="clan-role">
@@ -247,7 +255,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <img src="./assets/trophy.png" alt="Arena" />
                         </div>
                         <div class="arena-details">
-                            <h4 class="arena-name">${player.arena.name}</h4>
+                            <h4 class="arena-name">${escapeHTML(player.arena.name)}</h4>
                             <div class="arena-id">Arena ${player.arena.id || 'Unknown'}</div>
                         </div>
                     </div>

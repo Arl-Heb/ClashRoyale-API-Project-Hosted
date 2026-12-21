@@ -155,12 +155,12 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="match-time">${timeAgo}</div>
           </div>
           <div class="match-details">
-            <div class="game-mode">${match.gameMode?.name || 'unknown mode'}</div>
+            <div class="game-mode">${escapeHTML(match.gameMode?.name || 'unknown mode')}</div>
             <div class="opponent-info">
-              <strong>vs ${opponentInfo.name}</strong>
-              ${opponentInfo.clan ? `<span class="opponent-clan">[${opponentInfo.clan}]</span>` : ''}
+              <strong>vs ${escapeHTML(opponentInfo.name)}</strong>
+              ${opponentInfo.clan ? `<span class="opponent-clan">[${escapeHTML(opponentInfo.clan)}]</span>` : ''}
             </div>
-            ${match.arena?.name ? `<div class="arena-name">${match.arena.name}</div>` : ''}
+            ${match.arena?.name ? `<div class="arena-name">${escapeHTML(match.arena.name)}</div>` : ''}
           </div>
         </div>
         <div class="match-card-right">
@@ -192,6 +192,14 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   // gets opponent name and clan info
+  // Player and clan names are chosen by players, so escape them before
+  // putting them into HTML (same helper as clans.js)
+  function escapeHTML(str = '') {
+    return String(str).replace(/[&<>"']/g, (m) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]
+    ));
+  }
+
   function getOpponentInfo(match) {
     if (!match.opponent || match.opponent.length === 0) {
       return { name: 'unknown', clan: null };
